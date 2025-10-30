@@ -1,0 +1,56 @@
+version: "2"
+
+volumes:
+  settings: # Only required if using PERSISTENT flag (see below)
+  scoreboard_db_data:
+
+services:
+  browser:
+    image: bh.cr/balenalabs/browser-amd64 # where <arch> is one of aarch64, arm32 or amd64
+    privileged: true # required for UDEV to find plugged in peripherals such as a USB mouse
+    ports:
+      - "5011" # management API (optional)
+      - "35173" # Chromium debugging port (optional)
+    volumes:
+      - "settings:/data" # Only required if using PERSISTENT flag (see below)
+    environment:
+      - TZ=Europe/Amsterdam
+      - ENABLE_UDEV=1 # enables UDEV support (required for USB mouse/keyboard support)
+      - PERSISTENT=1 # set to true to persist browser settings across container restarts
+      - KIOSK=1
+      - LAUNCH_URL=http://scoreboard-edge-client:3000/ # set to desired URL
+      - ENABLE_GPU=1
+      - WINDOW_SIZE=768,512
+    restart: unless-stopped
+
+  scoreboard-server:
+    image: soon
+    container_name: scoreboard-server
+    environment:
+      - TZ=Europe/Amsterdam
+    ports:
+      - 8080:8080
+    restart: unless-stopped
+
+  scoreboard-database:
+    image: soon
+    container_name: scoreboard-database
+    environment:
+      - TZ=Europe/Amsterdam
+      - POSTGRES_USER=scoreboard
+      - POSTGRES_PASSWORD=scoreboardpassword
+      - POSTGRES_DB=scoreboarddb
+    volumes:
+      - scoreboard_db_data:/var/lib/postgresql/data
+    ports:
+      - 5432:5432
+    restart: unless-stopped
+
+  scoreboard-edge-client:
+    image: soon
+    container_name: scoreboard-client
+    environment:
+      - TZ=Europe/Amsterdam
+    ports:
+      - 80:80
+    restart: unless-stopped
